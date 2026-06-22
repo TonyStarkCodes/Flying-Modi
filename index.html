@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flying Modi - Vote Chori Edition �</title>
+  <link rel="icon" type="image/png" href="static/images/bird.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-container">
+    <div class="header">
+      <h1 class="game-title">FLYING MODI</h1>
+      <p class="tagline">Dodge the Opposition!</p>
+    </div>
+    
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas" width="400" height="500"></canvas>
+      <div class="canvas-glow"></div>
+    </div>
+
+    <div class="controls-hint">
+      <span class="control-key">SPACE</span>
+      <span class="control-text">or</span>
+      <span class="control-key">TAP</span>
+      <span class="control-text">to Jump</span>
+    </div>
+
+    <div id="gameOver">
+      <div class="game-over-content">
+        <div class="game-over-icon">
+          <img src="static/images/bird.png" alt="Bird" />
+        </div>
+        <h2 class="game-over-title">Game Over!</h2>
+        <div class="score-display">
+          <span class="score-label">Total Vote Chori</span>
+          <span class="score-value" id="finalScore">0</span>
+        </div>
+        <button id="restartBtn">
+          <span class="btn-icon">🔄</span>
+          <span>Play Again</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
