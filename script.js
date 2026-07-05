@@ -1,206 +1,166 @@
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
+const canvas = document.getElementById("gameCanvas"),
+ctx = canvas.getContext("2d");
 
-const birdImg = new Image();
+const birdImg = new Image(),
+pipeImg = new Image(),
+jumpSound = new Audio("static/audio/maka.mp3"),
+gameOverSound = new Audio("static/audio/gameover.mp3"),
+bgMusic = new Audio("static/audio/music.mp3");
+
 birdImg.src = "static/images/bird.png";
-
-const pipeImg = new Image();
 pipeImg.src = "static/images/rahul.webp";
-
-const jumpSound = new Audio("static/audio/maka.mp3");
-const gameOverSound = new Audio("static/audio/gameover.mp3");
-const bgMusic = new Audio("static/audio/music.mp3");
 bgMusic.loop = true;
-bgMusic.volume = 0.9;
+bgMusic.volume = .9;
 
 let bird = {
-  x: 70,
-  y: 150,
-  width: 30,
-  height: 30,
-  gravity: 0.15,
-  lift: -4,
-  velocity: 0
+  x:70,y:150,width:30,height:30,
+  gravity:.15,lift:-4,velocity:0
 };
 
-let pipes = [];
-let score = 0;
-let gameOver = false;
-let frame = 0;
-let gap = 140;
-let gameSpeed = 1.2;
+let pipes=[],
+score=0,
+gameOver=false,
+frame=0,
+gap=140,
+gameSpeed=1.2;
 
-function drawBird() {
-  ctx.drawImage(birdImg, bird.x, bird.y, bird.width, bird.height);
-}
-
-function drawPipes() {
-  pipes.forEach(pipe => {
-    // Draw top pipe with rounded corners
-    ctx.save();
-    roundRect(ctx, pipe.x, pipe.y, pipe.width, pipe.height, 10);
-    ctx.clip();
-    
-    // Calculate aspect ratio to fit image properly
-    const imgAspect = pipeImg.width / pipeImg.height;
-    const pipeAspect = pipe.width / pipe.height;
-    
-    let drawWidth, drawHeight, drawX, drawY;
-    
-    if (imgAspect > pipeAspect) {
-      // Image is wider - fit height
-      drawHeight = pipe.height;
-      drawWidth = drawHeight * imgAspect;
-      drawX = pipe.x - (drawWidth - pipe.width) / 2;
-      drawY = pipe.y;
-    } else {
-      // Image is taller - fit width
-      drawWidth = pipe.width;
-      drawHeight = drawWidth / imgAspect;
-      drawX = pipe.x;
-      drawY = pipe.y - (drawHeight - pipe.height) / 2;
-    }
-    
-    ctx.drawImage(pipeImg, drawX, drawY, drawWidth, drawHeight);
-    ctx.restore();
-    
-    // Draw bottom pipe with rounded corners
-    ctx.save();
-    const bottomHeight = canvas.height - pipe.height - gap;
-    roundRect(ctx, pipe.x, pipe.y + pipe.height + gap, pipe.width, bottomHeight, 10);
-    ctx.clip();
-    
-    if (imgAspect > pipe.width / bottomHeight) {
-      drawHeight = bottomHeight;
-      drawWidth = drawHeight * imgAspect;
-      drawX = pipe.x - (drawWidth - pipe.width) / 2;
-      drawY = pipe.y + pipe.height + gap;
-    } else {
-      drawWidth = pipe.width;
-      drawHeight = drawWidth / imgAspect;
-      drawX = pipe.x;
-      drawY = pipe.y + pipe.height + gap - (drawHeight - bottomHeight) / 2;
-    }
-    
-    ctx.drawImage(pipeImg, drawX, drawY, drawWidth, drawHeight);
-    ctx.restore();
-  });
-}
-
-function roundRect(ctx, x, y, width, height, radius) {
+function roundRect(x,y,w,h,r){
   ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + width - radius, y);
-  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-  ctx.lineTo(x + width, y + height - radius);
-  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-  ctx.lineTo(x + radius, y + height);
-  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,h+y-r);
+  ctx.quadraticCurveTo(x+w,h+y,x+w-r,h+y);
+  ctx.lineTo(x+r,h+y);
+  ctx.quadraticCurveTo(x,h+y,x,h+y-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);
   ctx.closePath();
 }
 
-function drawScore() {
-  ctx.fillStyle = "#000";
-  ctx.font = "20px sans-serif";
-  ctx.fillText("Total Vote Chori: " + score, 10, 30);
+function drawBird(){
+  ctx.drawImage(birdImg,bird.x,bird.y,bird.width,bird.height);
 }
 
-function update() {
-  if (gameOver) return;
+function drawPipes(){
+  pipes.forEach(p=>{
+    [[0,p.height],[p.height+gap,canvas.height-p.height-gap]].forEach(([y,h])=>{
+      ctx.save();
+      roundRect(p.x,y,p.width,h,10);
+      ctx.clip();
 
-  bird.velocity += bird.gravity;
-  bird.y += bird.velocity;
+      let ia=pipeImg.width/pipeImg.height,
+      pa=p.width/h,
+      w,dh,x,dy;
 
-  if (bird.y + bird.height >= canvas.height) endGame();
+      if(ia>pa){
+        dh=h;
+        w=dh*ia;
+        x=p.x-(w-p.width)/2;
+        dy=y;
+      }else{
+        w=p.width;
+        dh=w/ia;
+        x=p.x;
+        dy=y-(dh-h)/2;
+      }
 
-  if (frame % 140 === 0) {
-    let pipeHeight = Math.random() * (canvas.height / 2);
-    pipes.push({
-      x: canvas.width,
-      y: 0,
-      width: 70,
-      height: pipeHeight
+      ctx.drawImage(pipeImg,x,dy,w,dh);
+      ctx.restore();
     });
-  }
+  });
+}
 
-  pipes.forEach(pipe => (pipe.x -= gameSpeed));
+function drawScore(){
+  ctx.fillStyle="#000";
+  ctx.font="20px sans-serif";
+  ctx.fillText("Total Vote Chori: "+score,10,30);
+}
 
-  if (pipes.length && pipes[0].x + pipes[0].width < 0) {
+function update(){
+  if(gameOver)return;
+
+  bird.velocity+=bird.gravity;
+  bird.y+=bird.velocity;
+
+  if(bird.y+bird.height>=canvas.height)return endGame();
+
+  if(frame%140==0)
+    pipes.push({
+      x:canvas.width,
+      y:0,
+      width:70,
+      height:Math.random()*canvas.height/2
+    });
+
+  pipes.forEach(p=>p.x-=gameSpeed);
+
+  if(pipes[0]?.x+pipes[0].width<0){
     pipes.shift();
     score++;
   }
 
-  pipes.forEach(pipe => {
-    if (
-      bird.x < pipe.x + pipe.width &&
-      bird.x + bird.width > pipe.x &&
-      (bird.y < pipe.height || bird.y + bird.height > pipe.height + gap)
-    ) {
-      endGame();
-    }
+  pipes.forEach(p=>{
+    if(
+      bird.x<p.x+p.width &&
+      bird.x+bird.width>p.x &&
+      (bird.y<p.height || bird.y+bird.height>p.height+gap)
+    ) endGame();
   });
 
   frame++;
 }
 
-function endGame() {
-  gameOver = true;
+function endGame(){
+  gameOver=true;
   bgMusic.pause();
   gameOverSound.play();
-  document.getElementById("gameOver").style.display = "block";
-  document.getElementById("finalScore").textContent = score;
+  gameOver.style.display="block";
+  finalScore.textContent=score;
 }
 
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
   drawBird();
   drawPipes();
   drawScore();
 }
 
-function gameLoop() {
+function gameLoop(){
   update();
   draw();
-  if (!gameOver) requestAnimationFrame(gameLoop);
+  !gameOver&&requestAnimationFrame(gameLoop);
 }
 
-// ✅ Works on both PC & mobile:
-function jump() {
-  if (!gameOver) {
-    bird.velocity = bird.lift;
-    jumpSound.currentTime = 0;
-    jumpSound.play();
-  }
+function jump(){
+  if(gameOver)return;
+  bird.velocity=bird.lift;
+  jumpSound.currentTime=0;
+  jumpSound.play();
 }
 
-// Keyboard (PC)
-document.addEventListener("keydown", jump);
-
-// Touch & Click (Mobile + PC)
-canvas.addEventListener("touchstart", (e) => {
-  e.preventDefault(); // stop scrolling on mobile
+document.addEventListener("keydown",jump);
+canvas.addEventListener("mousedown",jump);
+canvas.addEventListener("touchstart",e=>{
+  e.preventDefault();
   jump();
 });
-canvas.addEventListener("mousedown", jump);
 
-document.getElementById("restartBtn")?.addEventListener("click", restartGame);
+restartBtn.onclick=restartGame;
 
-function restartGame() {
-  bird.y = 150;
-  bird.velocity = 0;
-  pipes = [];
-  score = 0;
-  frame = 0;
-  gameOver = false;
-  document.getElementById("gameOver").style.display = "none";
-  bgMusic.currentTime = 0;
+function restartGame(){
+  bird.y=150;
+  bird.velocity=0;
+  pipes=[];
+  score=frame=0;
+  gameOver=false;
+  gameOver.style.display="none";
+  bgMusic.currentTime=0;
   bgMusic.play();
   gameLoop();
 }
 
-window.onload = () => {
+window.onload=()=>{
   bgMusic.play();
   gameLoop();
 };
